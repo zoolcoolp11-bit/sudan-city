@@ -1,4 +1,4 @@
-# Sudan City
+# الخرطوم (Khartoum)
 
 اول نسخة تجريبية من لعبة سودانية 3D عالم مفتوح (Godot 4.3، GDScript، بدون أي ملفات خارجية).
 
@@ -13,6 +13,7 @@ Everything (city, cars, people, sounds, UI) is generated in GDScript at runtime:
 - Wandering NPCs walking along the sidewalks and two stall keepers at the souq.
 - Sound generated at runtime: engine loop (pitch follows speed), desert wind ambience, footsteps.
 - HUD: cash counter (top left) and a live minimap (top right) with roads, buildings, vehicles and the player.
+- Khartoum theme: the Nile along the east side, the corniche road شارع النيل with a palm row, Tuti island (توتي) with a short bridge, the برج الفاتح landmark tower with blocks around it, and a walled جامعة الخرطوم campus block with a gate and a sign.
 
 ## Controls
 
@@ -30,4 +31,8 @@ GitHub Actions workflow `.github/workflows/build.yml` uses the `barichello/godot
 
 1. Download `sudan-city-debug.apk`.
 2. Open it; if asked, allow "Install unknown apps" for the browser / file manager.
-3. Install and open "Sudan City".
+3. Install and open "الخرطوم".
+
+## Fonts
+
+`fonts/DroidKufi-Arabic.ttf` is a subset of Droid Arabic Kufi (Apache License 2.0), holding only the letters used on the Arabic signs.

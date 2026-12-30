@@ -1,15 +1,19 @@
 ; Engine configuration file.
-; Sudan City - first playable slice (Godot 4.3, GL Compatibility)
+; الخرطوم - Khartoum slice (Godot 4.3, GL Compatibility)
 
 config_version=5
 
 [application]
 
-config/name="Sudan City"
-config/description="Sudanese open-world 3D slice: walk, drive a taxi or a rickshaw, explore the souq."
+config/name="الخرطوم"
+config/description="الخرطوم open-world 3D slice: walk or drive a taxi/rickshaw, the Nile and شارع النيل, Tuti island, برج الفاتح and جامعة الخرطوم."
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 boot_splash/bg_color=Color(0.09, 0.07, 0.05, 1)
+
+[autoload]
+
+KhartoumCity="*res://scripts/khartoum.gd"
 
 [display]
 
