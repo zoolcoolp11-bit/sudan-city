@@ -25,11 +25,7 @@ jobs:
         run: |
           base64 -d fonts/DroidKufi-Arabic.b64 > fonts/DroidKufi-Arabic.ttf
           test -s fonts/DroidKufi-Arabic.ttf
-          if command -v node >/dev/null 2>&1; then
-            node tools/make_icon.js
-          else
-            nodejs tools/make_icon.js
-          fi
+          godot --headless --script tools/make_icon.gd
           ls -la fonts icon_*.png
 
       - name: Fetch CC0 textures (ambientCG) with fallback
