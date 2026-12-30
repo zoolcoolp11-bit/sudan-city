@@ -21,6 +21,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Decode Arabic sign font
+        run: |
+          base64 -d fonts/DroidKufi-Arabic.b64 > fonts/DroidKufi-Arabic.ttf
+          test -s fonts/DroidKufi-Arabic.ttf
+          ls -la fonts
+
       - name: Setup Godot templates and editor settings
         run: |
           mkdir -v -p ~/.local/share/godot/export_templates/
