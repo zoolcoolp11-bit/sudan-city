@@ -177,5 +177,5 @@ func _draw() -> void:
         var fs: int = b["fs"]
         var label_text: String = b["label"]
         draw_circle(bpos, br, bg)
-        draw_arc(bpos, br, 0.0, TAU, 36, Color(1, 1上衣, 0.8), 3.0, true)
+        draw_arc(bpos, br, 0.0, TAU, 36, Color(1, 1, 1, 0.8), 3.0, true)
         draw_string(font, bpos + Vector2(-br, 8.0), label_text, HORIZONTAL_ALIGNMENT_CENTER, br * 2.0, fs, Color(1, 1, 1, 0.95))
