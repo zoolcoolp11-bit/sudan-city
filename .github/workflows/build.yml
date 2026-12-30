@@ -96,37 +96,46 @@ jobs:
             fi
             return 1
           }
+          is_ogg() { [ "$(head -c 4 "$1" 2>/dev/null)" = "OggS" ]; }
+          is_wav() { [ "$(head -c 4 "$1" 2>/dev/null)" = "RIFF" ]; }
           # engine loop (OpenGameArt CC0: racing car engine sound loops)
           if fetch "https://opengameart.org/sites/default/files/loop_1_0.wav" "/tmp/engine.wav"; then
-            [ -s "/tmp/engine.wav" ] && cp "/tmp/engine.wav" "audio/engine.wav"
+            if [ -s "/tmp/engine.wav" ] && is_wav "/tmp/engine.wav"; then cp "/tmp/engine.wav" "audio/engine.wav"; fi
           fi
           # street traffic ambience (OpenGameArt CC0: High traffic road sounds)
           if fetch "https://opengameart.org/sites/default/files/gatve%20Varniu_2.ogg" "/tmp/traffic.ogg"; then
-            [ -s "/tmp/traffic.ogg" ] && cp "/tmp/traffic.ogg" "audio/ambient_street.ogg"
+            if [ -s "/tmp/traffic.ogg" ] && is_ogg "/tmp/traffic.ogg"; then cp "/tmp/traffic.ogg" "audio/ambient_street.ogg"; fi
           fi
           # market crowd ambience (OpenGameArt CC0: Crowd Shouting/Speaking Ambience)
           if fetch "https://opengameart.org/sites/default/files/crowd_shouting_0.ogg" "/tmp/market.ogg"; then
-            [ -s "/tmp/market.ogg" ] && cp "/tmp/market.ogg" "audio/market.ogg"
+            if [ -s "/tmp/market.ogg" ] && is_ogg "/tmp/market.ogg"; then cp "/tmp/market.ogg" "audio/market.ogg"; fi
           fi
           # mosque call to prayer (Wikimedia Commons CC0: Muslim calling to prayer.ogg)
           if fetch "https://upload.wikimedia.org/wikipedia/commons/a/a9/Muslim_calling_to_prayer.ogg" "/tmp/adhan.ogg"; then
-            [ -s "/tmp/adhan.ogg" ] && cp "/tmp/adhan.ogg" "audio/adhan.ogg"
+            if [ -s "/tmp/adhan.ogg" ] && is_ogg "/tmp/adhan.ogg"; then cp "/tmp/adhan.ogg" "audio/adhan.ogg"; fi
           fi
-          # footsteps (OpenGameArt CC0: Platformer Sounds by yd, zip) and UI click (OpenGameArt CC0: click.wav)
+          if [ ! -s "audio/adhan.ogg" ]; then
+            if fetch "https://commons.wikimedia.org/wiki/Special:FilePath/Muslim_calling_to_prayer.ogg" "/tmp/adhan2.ogg"; then
+              if [ -s "/tmp/adhan2.ogg" ] && is_ogg "/tmp/adhan2.ogg"; then cp "/tmp/adhan2.ogg" "audio/adhan.ogg"; fi
+            fi
+          fi
+          # footsteps (OpenGameArt CC0: Platformer Sounds by yd, zip)
           if fetch "https://opengameart.org/sites/default/files/yd-Sounds.zip" "/tmp/yd.zip"; then
             rm -rf "/tmp/yd_sounds"
             mkdir -p "/tmp/yd_sounds"
             if command -v unzip >/dev/null 2>&1; then unzip -o -q "/tmp/yd.zip" -d "/tmp/yd_sounds" || true; fi
             fs=$(find "/tmp/yd_sounds" -iname "steps_platform*.ogg" 2>/dev/null | head -n 1)
             [ -z "$fs" ] && fs=$(find "/tmp/yd_sounds" -iname "steps*.ogg" 2>/dev/null | head -n 1)
-            if [ -n "$fs" ] && [ -s "$fs" ]; then cp "$fs" "audio/footstep.ogg"; fi
+            if [ -n "$fs" ] && is_ogg "$fs"; then cp "$fs" "audio/footstep.ogg"; fi
           fi
+          # UI click (OpenGameArt CC0: click.wav / mouseclick.wav)
           if fetch "https://opengameart.org/sites/default/files/click.wav" "/tmp/click.wav"; then
-            [ -s "/tmp/click.wav" ] && cp "/tmp/click.wav" "audio/ui_click.wav"
+            if [ -s "/tmp/click.wav" ] && is_wav "/tmp/click.wav"; then cp "/tmp/click.wav" "audio/ui_click.wav"; fi
           fi
-          # mosque call to prayer (Wikimedia Commons CC0) via Special:FilePath
-          if fetch "https://commons.wikimedia.org/wiki/Special:FilePath/Muslim_calling_to_prayer.ogg" "/tmp/adhan2.ogg"; then
-            [ -s "/tmp/adhan2.ogg" ] && cp "/tmp/adhan2.ogg" "audio/adhan.ogg"
+          if [ ! -s "audio/ui_click.wav" ]; then
+            if fetch "https://opengameart.org/sites/default/files/mouseclick.wav" "/tmp/mouseclick.wav"; then
+              if [ -s "/tmp/mouseclick.wav" ] && is_wav "/tmp/mouseclick.wav"; then cp "/tmp/mouseclick.wav" "audio/ui_click.wav"; fi
+            fi
           fi
           # Kenney CC0 packs: fallback source for footsteps and UI click
           unpack_kenney() {
@@ -143,12 +152,12 @@ jobs:
             unpack_kenney impact "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip"
             fs=$(find "/tmp/kenney_impact" -iname "footstep_concrete_00*.ogg" 2>/dev/null | head -n 1)
             [ -z "$fs" ] && fs=$(find "/tmp/kenney_impact" -iname "footstep*.ogg" 2>/dev/null | head -n 1)
-            if [ -n "$fs" ] && [ -s "$fs" ]; then cp "$fs" "audio/footstep.ogg"; fi
+            if [ -n "$fs" ] && is_ogg "$fs"; then cp "$fs" "audio/footstep.ogg"; fi
           fi
           if [ ! -s "audio/ui_click.wav" ] && [ ! -s "audio/ui_click.ogg" ]; then
             unpack_kenney interface "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip"
             ui=$(find "/tmp/kenney_interface" -iname "*click*.ogg" 2>/dev/null | head -n 1)
-            if [ -n "$ui" ] && [ -s "$ui" ]; then cp "$ui" "audio/ui_click.ogg"; fi
+            if [ -n "$ui" ] && is_ogg "$ui"; then cp "$ui" "audio/ui_click.ogg"; fi
           fi
           ls -la audio || true
 
