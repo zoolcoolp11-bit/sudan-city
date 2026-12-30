@@ -112,7 +112,23 @@ jobs:
           if fetch "https://upload.wikimedia.org/wikipedia/commons/a/a9/Muslim_calling_to_prayer.ogg" "/tmp/adhan.ogg"; then
             [ -s "/tmp/adhan.ogg" ] && cp "/tmp/adhan.ogg" "audio/adhan.ogg"
           fi
-          # Kenney CC0 packs: footsteps and UI click
+          # footsteps (OpenGameArt CC0: Platformer Sounds by yd, zip) and UI click (OpenGameArt CC0: click.wav)
+          if fetch "https://opengameart.org/sites/default/files/yd-Sounds.zip" "/tmp/yd.zip"; then
+            rm -rf "/tmp/yd_sounds"
+            mkdir -p "/tmp/yd_sounds"
+            if command -v unzip >/dev/null 2>&1; then unzip -o -q "/tmp/yd.zip" -d "/tmp/yd_sounds" || true; fi
+            fs=$(find "/tmp/yd_sounds" -iname "steps_platform*.ogg" 2>/dev/null | head -n 1)
+            [ -z "$fs" ] && fs=$(find "/tmp/yd_sounds" -iname "steps*.ogg" 2>/dev/null | head -n 1)
+            if [ -n "$fs" ] && [ -s "$fs" ]; then cp "$fs" "audio/footstep.ogg"; fi
+          fi
+          if fetch "https://opengameart.org/sites/default/files/click.wav" "/tmp/click.wav"; then
+            [ -s "/tmp/click.wav" ] && cp "/tmp/click.wav" "audio/ui_click.wav"
+          fi
+          # mosque call to prayer (Wikimedia Commons CC0) via Special:FilePath
+          if fetch "https://commons.wikimedia.org/wiki/Special:FilePath/Muslim_calling_to_prayer.ogg" "/tmp/adhan2.ogg"; then
+            [ -s "/tmp/adhan2.ogg" ] && cp "/tmp/adhan2.ogg" "audio/adhan.ogg"
+          fi
+          # Kenney CC0 packs: fallback source for footsteps and UI click
           unpack_kenney() {
             pack="$1"; url="$2"
             if fetch "$url" "/tmp/${pack}.zip"; then
@@ -123,15 +139,17 @@ jobs:
               fi
             fi
           }
-          unpack_kenney interface "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip"
-          unpack_kenney impact "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip"
-          fs=$(find "/tmp/kenney_impact" -iname "footstep_concrete_00*.ogg" 2>/dev/null | head -n 1)
-          [ -z "$fs" ] && fs=$(find "/tmp/kenney_impact" -iname "footstep*.ogg" 2>/dev/null | head -n 1)
-          if [ -n "$fs" ] && [ -s "$fs" ]; then cp "$fs" "audio/footstep.ogg"; fi
-          ui=$(find "/tmp/kenney_interface" -iname "click_001.ogg" 2>/dev/null | head -n 1)
-          [ -z "$ui" ] && ui=$(find "/tmp/kenney_interface" -iname "*click*.ogg" 2>/dev/null | head -n 1)
-          [ -z "$ui" ] && ui=$(find "/tmp/kenney_interface" -iname "select_001.ogg" 2>/dev/null | head -n 1)
-          if [ -n "$ui" ] && [ -s "$ui" ]; then cp "$ui" "audio/ui_click.ogg"; fi
+          if [ ! -s "audio/footstep.ogg" ]; then
+            unpack_kenney impact "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip"
+            fs=$(find "/tmp/kenney_impact" -iname "footstep_concrete_00*.ogg" 2>/dev/null | head -n 1)
+            [ -z "$fs" ] && fs=$(find "/tmp/kenney_impact" -iname "footstep*.ogg" 2>/dev/null | head -n 1)
+            if [ -n "$fs" ] && [ -s "$fs" ]; then cp "$fs" "audio/footstep.ogg"; fi
+          fi
+          if [ ! -s "audio/ui_click.wav" ] && [ ! -s "audio/ui_click.ogg" ]; then
+            unpack_kenney interface "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip"
+            ui=$(find "/tmp/kenney_interface" -iname "*click*.ogg" 2>/dev/null | head -n 1)
+            if [ -n "$ui" ] && [ -s "$ui" ]; then cp "$ui" "audio/ui_click.ogg"; fi
+          fi
           ls -la audio || true
 
       - name: Setup Godot templates and editor settings
