@@ -61,6 +61,35 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot_deg: Ve
 	return mi
 
 
+func _tex_mat(tex_name: String, fallback_color: Color, uv_scale: float, rough: float = 0.95) -> StandardMaterial3D:
+	var path := "res://textures/%s_color.jpg" % tex_name
+	if not ResourceLoader.exists(path):
+		return _mat(fallback_color, rough)
+	var key := "t_" + tex_name + "_" + str(uv_scale)
+	if mat_cache.has(key):
+		return mat_cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(path)
+	m.albedo_color = Color(1.0, 0.95, 0.86)
+	m.roughness = rough
+	m.metallic = 0.0
+	m.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
+	mat_cache[key] = m
+	return m
+
+
+func _box_tex(parent: Node3D, size: Vector3, pos: Vector3, material_override: Material, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = material_override
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	parent.add_child(mi)
+	return mi
+
+
 func _cyl(parent: Node3D, r_top: float, r_bottom: float, h: float, pos: Vector3, color: Color, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -212,7 +241,9 @@ func _build_streets() -> void:
 	var road_color := Color(0.42, 0.4, 0.37)
 	var dash_color := Color(0.85, 0.8, 0.65)
 	# corniche شارع النيل along the river on the east side
-	_box(root, Vector3(7.0, 0.08, 160.0), Vector3(47.0, 0.04, 0.0), road_color, Vector3.ZERO, 1.0)
+	_box_tex(root, Vector3(7.0, 0.08, 160.0), Vector3(47.0, 0.04, 0.0), _tex_mat("asphalt", road_color, 8.0, 1.0))
+	# paved corniche walkway beside the palm row
+	_box_tex(root, Vector3(3.4, 0.12, 158.0), Vector3(51.6, 0.07, 0.0), _tex_mat("paving", Color(0.72, 0.68, 0.6), 10.0, 1.0))
 	for i in range(-76, 77, 8):
 		_box(root, Vector3(0.22, 0.02, 2.2), Vector3(47.0, 0.085, float(i)), dash_color, Vector3.ZERO, 1.0)
 	# cross street from the old block to the corniche and the bridge
