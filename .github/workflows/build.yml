@@ -21,11 +21,122 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Decode Arabic sign font
+      - name: Decode Arabic sign font and generate app icon
         run: |
           base64 -d fonts/DroidKufi-Arabic.b64 > fonts/DroidKufi-Arabic.ttf
           test -s fonts/DroidKufi-Arabic.ttf
-          ls -la fonts
+          if command -v node >/dev/null 2>&1; then
+            node tools/make_icon.js
+          else
+            nodejs tools/make_icon.js
+          fi
+          ls -la fonts icon_*.png
+
+      - name: Fetch CC0 textures (ambientCG) with fallback
+        continue-on-error: true
+        run: |
+          set -u
+          mkdir -p textures
+          fetch() {
+            url="$1"; out="$2"
+            if command -v wget >/dev/null 2>&1; then
+              wget -q -T 120 --user-agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" -O "$out" "$url" && return 0
+            fi
+            if command -v curl >/dev/null 2>&1; then
+              curl -fsSL --retry 2 --connect-timeout 20 --max-time 120 -o "$out" "$url" && return 0
+            fi
+            return 1
+          }
+          unzip_to() {
+            zip="$1"; dir="$2"
+            mkdir -p "$dir"
+            if command -v unzip >/dev/null 2>&1; then
+              unzip -o -q "$zip" -d "$dir" && return 0
+            fi
+            if command -v python3 >/dev/null 2>&1; then
+              python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$zip" "$dir" && return 0
+            fi
+            return 1
+          }
+          grab_tex() {
+            name="$1"; asset="$2"
+            url="https://ambientcg.com/get?file=${asset}_1K-JPG.zip"
+            if fetch "$url" "/tmp/${name}.zip"; then
+              rm -rf "/tmp/tex_${name}"
+              if unzip_to "/tmp/${name}.zip" "/tmp/tex_${name}"; then
+                color=$(find "/tmp/tex_${name}" -iname "*_Color.jpg" | head -n 1)
+                rough=$(find "/tmp/tex_${name}" -iname "*_Roughness.jpg" | head -n 1)
+                if [ -n "$color" ] && [ -s "$color" ]; then
+                  cp "$color" "textures/${name}_color.jpg"
+                  echo "texture ok: ${name} (${asset})"
+                fi
+                if [ -n "$rough" ] && [ -s "$rough" ]; then
+                  cp "$rough" "textures/${name}_rough.jpg"
+                fi
+              fi
+            else
+              echo "texture skipped: ${name} (${asset})"
+            fi
+          }
+          grab_tex mud_brick Bricks075A
+          grab_tex plaster Plaster001
+          grab_tex asphalt Asphalt026A
+          grab_tex sand Ground048
+          grab_tex paving PavingStones026
+          ls -la textures || true
+
+      - name: Fetch CC0 audio with synth fallback
+        continue-on-error: true
+        run: |
+          set -u
+          mkdir -p audio
+          fetch() {
+            url="$1"; out="$2"
+            if command -v wget >/dev/null 2>&1; then
+              wget -q -T 180 --user-agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" -O "$out" "$url" && return 0
+            fi
+            if command -v curl >/dev/null 2>&1; then
+              curl -fsSL --retry 2 --connect-timeout 20 --max-time 180 -o "$out" "$url" && return 0
+            fi
+            return 1
+          }
+          # engine loop (OpenGameArt CC0: racing car engine sound loops)
+          if fetch "https://opengameart.org/sites/default/files/loop_1_0.wav" "/tmp/engine.wav"; then
+            [ -s "/tmp/engine.wav" ] && cp "/tmp/engine.wav" "audio/engine.wav"
+          fi
+          # street traffic ambience (OpenGameArt CC0: High traffic road sounds)
+          if fetch "https://opengameart.org/sites/default/files/gatve%20Varniu_2.ogg" "/tmp/traffic.ogg"; then
+            [ -s "/tmp/traffic.ogg" ] && cp "/tmp/traffic.ogg" "audio/ambient_street.ogg"
+          fi
+          # market crowd ambience (OpenGameArt CC0: Crowd Shouting/Speaking Ambience)
+          if fetch "https://opengameart.org/sites/default/files/crowd_shouting_0.ogg" "/tmp/market.ogg"; then
+            [ -s "/tmp/market.ogg" ] && cp "/tmp/market.ogg" "audio/market.ogg"
+          fi
+          # mosque call to prayer (Wikimedia Commons CC0: Muslim calling to prayer.ogg)
+          if fetch "https://upload.wikimedia.org/wikipedia/commons/a/a9/Muslim_calling_to_prayer.ogg" "/tmp/adhan.ogg"; then
+            [ -s "/tmp/adhan.ogg" ] && cp "/tmp/adhan.ogg" "audio/adhan.ogg"
+          fi
+          # Kenney CC0 packs: footsteps and UI click
+          unpack_kenney() {
+            pack="$1"; url="$2"
+            if fetch "$url" "/tmp/${pack}.zip"; then
+              rm -rf "/tmp/kenney_${pack}"
+              mkdir -p "/tmp/kenney_${pack}"
+              if command -v unzip >/dev/null 2>&1; then
+                unzip -o -q "/tmp/${pack}.zip" -d "/tmp/kenney_${pack}" || true
+              fi
+            fi
+          }
+          unpack_kenney interface "https://kenney.nl/media/pages/assets/interface-sounds/fa43c1dd4d-1677589452/kenney_interface-sounds.zip"
+          unpack_kenney impact "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip"
+          fs=$(find "/tmp/kenney_impact" -iname "footstep_concrete_00*.ogg" 2>/dev/null | head -n 1)
+          [ -z "$fs" ] && fs=$(find "/tmp/kenney_impact" -iname "footstep*.ogg" 2>/dev/null | head -n 1)
+          if [ -n "$fs" ] && [ -s "$fs" ]; then cp "$fs" "audio/footstep.ogg"; fi
+          ui=$(find "/tmp/kenney_interface" -iname "click_001.ogg" 2>/dev/null | head -n 1)
+          [ -z "$ui" ] && ui=$(find "/tmp/kenney_interface" -iname "*click*.ogg" 2>/dev/null | head -n 1)
+          [ -z "$ui" ] && ui=$(find "/tmp/kenney_interface" -iname "select_001.ogg" 2>/dev/null | head -n 1)
+          if [ -n "$ui" ] && [ -s "$ui" ]; then cp "$ui" "audio/ui_click.ogg"; fi
+          ls -la audio || true
 
       - name: Setup Godot templates and editor settings
         run: |
@@ -56,6 +167,6 @@ jobs:
         with:
           tag_name: latest
           name: Sudan City - latest APK
-          body: Automatic build of the latest APK (debug, arm64).
+          body: Automatic build of the latest APK (debug, arm64) with CC0 textures/audio when fetched, house interior, shop and start menu.
           files: build/android/sudan-city-debug.apk
           make_latest: true
